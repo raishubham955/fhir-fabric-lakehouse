@@ -1,0 +1,183 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "c9b0964b-bbbd-8a59-4f5d-6b4ed890f9cb",
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "parameters": {
+            "SOURCE": {
+              "value": {
+                "value": "@pipeline().parameters.SOURCE",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "RESOURCE": {
+              "value": {
+                "value": "@pipeline().parameters.RESOURCE",
+                "type": "Expression"
+              },
+              "type": "string"
+            }
+          }
+        },
+        "policy": {
+          "timeout": "0.01:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Raw",
+        "dependsOn": []
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "5ee2a5f0-b357-88a1-4e41-553ca33181a2",
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "parameters": {
+            "SOURCE": {
+              "value": {
+                "value": "@pipeline().parameters.SOURCE",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "RESOURCE": {
+              "value": {
+                "value": "@pipeline().parameters.RESOURCE",
+                "type": "Expression"
+              },
+              "type": "string"
+            }
+          }
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Bronze",
+        "dependsOn": [
+          {
+            "activity": "Raw",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "33d8581d-dad9-830f-4c08-83f40b53583a",
+          "workspaceId": "00000000-0000-0000-0000-000000000000"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Silver",
+        "dependsOn": [
+          {
+            "activity": "Bronze",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "92789e72-1909-89e2-4ad6-cf3414895c72",
+          "workspaceId": "00000000-0000-0000-0000-000000000000"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Gold",
+        "dependsOn": [
+          {
+            "activity": "Silver",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Office365Email",
+        "typeProperties": {
+          "body": "<h2>@{pipeline().PipelineName} has FAILED</h2>\n<table border=\"1\" cellpadding=\"6\">\n  <tr><th>Step</th><th>Status</th></tr>\n  <tr><td>Raw</td><td>@{activity('Raw').Status}</td></tr>\n  <tr><td>Bronze</td><td>@{activity('Bronze').Status}</td></tr>\n  <tr><td>Silver</td><td>@{activity('Silver').Status}</td></tr>\n  <tr><td>Gold</td><td>@{activity('Gold').Status}</td></tr>\n</table>\n<p>Time (UTC): @{utcNow()}</p>\n<p>Run ID: @{pipeline().RunId}</p>",
+          "to": "raishubham955@gmail.com",
+          "subject": {
+            "value": "@concat(pipeline().PipelineName, ' - FAILED')",
+            "type": "Expression"
+          }
+        },
+        "externalReferences": {
+          "connection": "bf9e4267-d5aa-47c9-8dc4-3accfbd79aad"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Email on failure",
+        "dependsOn": [
+          {
+            "activity": "Gold",
+            "dependencyConditions": [
+              "Failed",
+              "Skipped"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Fail",
+        "typeProperties": {
+          "message": {
+            "value": "@concat(pipeline().PipelineName, ' failed')",
+            "type": "Expression"
+          },
+          "errorCode": "500"
+        },
+        "name": "Mark as failed",
+        "dependsOn": [
+          {
+            "activity": "Email on failure",
+            "dependencyConditions": [
+              "Completed"
+            ]
+          }
+        ]
+      }
+    ],
+    "parameters": {
+      "SOURCE": {
+        "type": "string",
+        "defaultValue": "smart"
+      },
+      "RESOURCE": {
+        "type": "string",
+        "defaultValue": "Condition"
+      }
+    }
+  }
+}
