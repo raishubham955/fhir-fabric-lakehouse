@@ -151,7 +151,7 @@
           "body": "<h3>PIPELINE STATUS</h3>\n<table border=\"1\" cellpadding=\"6\" style=\"border-collapse:collapse\">\n  <tr><th>Activity</th><th>Status</th><th>Duration</th></tr>\n  <tr><td>Patient</td><td>@{activity('Patient').Status}</td><td>@{activity('Patient').Duration}</td></tr>\n  <tr><td>Encounter</td><td>@{activity('Encounter').Status}</td><td>@{activity('Encounter').Duration}</td></tr>\n  <tr><td>Observation</td><td>@{activity('Observation').Status}</td><td>@{activity('Observation').Duration}</td></tr>\n  <tr><td>Condition</td><td>@{activity('Condition').Status}</td><td>@{activity('Condition').Duration}</td></tr>\n  <tr><td>Data checks</td><td>@{activity('Data checks').Status}</td><td>@{activity('Data checks').Duration}</td></tr>\n</table>\n@{coalesce(activity('Data checks').output?.result?.exitValue, '<p>Data checks did not finish.</p>')}\n<p>Finished (UTC): @{utcNow()}</p>",
           "to": "raishubham955@gmail.com",
           "subject": {
-            "value": "@concat('FHIR daily load - ', if(contains(concat(activity('Patient').Status, activity('Encounter').Status, activity('Observation').Status, activity('Condition').Status, activity('Data checks').Status), 'Failed'), 'PIPELINE FAILED', 'PIPELINE SUCCEEDED'))",
+            "value": "@concat('FHIR daily load - ', if(or(contains(concat(activity('Patient').Status, activity('Encounter').Status, activity('Observation').Status, activity('Condition').Status, activity('Data checks').Status), 'Failed'), contains(coalesce(activity('Data checks').output?.result?.exitValue, 'FAILED'), 'FAILED')), 'FAILED', 'SUCCEEDED, DATA CHECKS PASSED'))",
             "type": "Expression"
           }
         },
