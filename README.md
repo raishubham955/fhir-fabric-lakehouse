@@ -56,7 +56,7 @@ An incremental data pipeline that collects healthcare records from a public FHIR
 | Fewer records than expected | Fail the run and keep the watermark |
 | Value with the wrong type | Log the record, column and value, then fail before writing |
 | New field in the source | Register it as a string and add it to Silver and Gold |
-| Any step fails | Write to the log table, send an email, mark the pipeline as failed |
+| A load fails | Write the reason to the log table of that layer, send an email, mark the pipeline as failed |
 
 ## Data checks
 
@@ -119,17 +119,17 @@ erDiagram
 ├── sql/gold_views.sql          Reporting views
 └── fabric/                     Synced from the Fabric workspace
     ├── Notebooks/
-    │   ├── nb_setup_control        Creates control and log tables
-    │   ├── nb_raw_fhir_ingest      API to Raw
-    │   ├── nb_bronze_fhir          Raw to Bronze
-    │   ├── nb_silver_utils         Silver functions and orchestrator
-    │   ├── nb_silver_<resource>    Calls the orchestrator
-    │   ├── nb_gold_utils           Gold functions and orchestrator
-    │   ├── nb_gold_<resource>      Calls the orchestrator
-    │   └── nb_data_checks          Compares Bronze with Gold
+    │   ├── nb_setup_control            Creates control and log tables
+    │   ├── nb_data_checks              Compares Bronze with Gold
+    │   ├── Raw/nb_raw_fhir_ingest      API to Raw
+    │   ├── Bronze/nb_bronze_fhir       Raw to Bronze
+    │   ├── Silver/nb_silver_utils      Silver functions and orchestrator
+    │   ├── Silver/nb_silver_<resource> Calls the orchestrator
+    │   ├── Gold/nb_gold_utils          Gold functions and orchestrator
+    │   └── Gold/nb_gold_<resource>     Calls the orchestrator
     ├── Pipeline/
-    │   ├── pl_<resource>           Raw, Bronze, Silver, Gold, failure email
-    │   └── pl_master               Runs all resources, checks, status email
+    │   ├── pl_<resource>               Raw, Bronze, Silver, Gold, failure email
+    │   └── pl_master                   Runs all resources, checks, status email
     └── lh_fhir.Lakehouse
 ```
 
@@ -148,6 +148,8 @@ erDiagram
 - Records deleted at the source stay in Gold.
 - For most lists, such as addresses, only the first item is loaded.
 - If a column goes empty at the source, updated records lose the old value in Gold.
+- If a new version of an observation has fewer components, the old extra component stays in Gold.
+- An error before logging starts, such as a missing setting, appears in the notebook and the email but not in the log table.
 
 ## Next steps
 
