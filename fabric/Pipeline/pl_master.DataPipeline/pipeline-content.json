@@ -1,0 +1,210 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "type": "InvokePipeline",
+        "typeProperties": {
+          "parameters": {
+            "SOURCE": "smart",
+            "RESOURCE": "Patient"
+          },
+          "waitOnCompletion": true,
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "pipelineId": "3048ebea-73f3-b4e2-4725-3d0dd496003f",
+          "operationType": "InvokeFabricPipeline"
+        },
+        "externalReferences": {
+          "connection": "de1a8aaa-28c8-4114-9d0d-2c4db95edc51"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Patient",
+        "dependsOn": []
+      },
+      {
+        "type": "InvokePipeline",
+        "typeProperties": {
+          "parameters": {
+            "SOURCE": "smart",
+            "RESOURCE": "Encounter"
+          },
+          "waitOnCompletion": true,
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "pipelineId": "c5df6a20-e50e-b3f2-4cb4-1e0220dcc8c1",
+          "operationType": "InvokeFabricPipeline"
+        },
+        "externalReferences": {
+          "connection": "de1a8aaa-28c8-4114-9d0d-2c4db95edc51"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Encounter",
+        "dependsOn": [
+          {
+            "activity": "Patient",
+            "dependencyConditions": [
+              "Completed"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "InvokePipeline",
+        "typeProperties": {
+          "parameters": {
+            "SOURCE": "smart",
+            "RESOURCE": "Observation"
+          },
+          "waitOnCompletion": true,
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "pipelineId": "cfc19a36-7e35-a34d-4357-62a2d44cee98",
+          "operationType": "InvokeFabricPipeline"
+        },
+        "externalReferences": {
+          "connection": "de1a8aaa-28c8-4114-9d0d-2c4db95edc51"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Observation",
+        "dependsOn": [
+          {
+            "activity": "Encounter",
+            "dependencyConditions": [
+              "Completed"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "InvokePipeline",
+        "typeProperties": {
+          "parameters": {
+            "SOURCE": "smart",
+            "RESOURCE": "Condition"
+          },
+          "waitOnCompletion": true,
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "pipelineId": "3278bfc2-20d6-96bb-49eb-5d0ffa3a5b81",
+          "operationType": "InvokeFabricPipeline"
+        },
+        "externalReferences": {
+          "connection": "de1a8aaa-28c8-4114-9d0d-2c4db95edc51"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Condition",
+        "dependsOn": [
+          {
+            "activity": "Observation",
+            "dependencyConditions": [
+              "Completed"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "75e4003f-83f3-ba0b-4221-742600368a7b",
+          "workspaceId": "00000000-0000-0000-0000-000000000000"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Data checks",
+        "dependsOn": [
+          {
+            "activity": "Condition",
+            "dependencyConditions": [
+              "Completed"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Office365Email",
+        "typeProperties": {
+          "body": "<h3>PIPELINE STATUS</h3>\n<table border=\"1\" cellpadding=\"6\" style=\"border-collapse:collapse\">\n  <tr><th>Activity</th><th>Status</th><th>Duration</th></tr>\n  <tr><td>Patient</td><td>@{activity('Patient').Status}</td><td>@{activity('Patient').Duration}</td></tr>\n  <tr><td>Encounter</td><td>@{activity('Encounter').Status}</td><td>@{activity('Encounter').Duration}</td></tr>\n  <tr><td>Observation</td><td>@{activity('Observation').Status}</td><td>@{activity('Observation').Duration}</td></tr>\n  <tr><td>Condition</td><td>@{activity('Condition').Status}</td><td>@{activity('Condition').Duration}</td></tr>\n  <tr><td>Data checks</td><td>@{activity('Data checks').Status}</td><td>@{activity('Data checks').Duration}</td></tr>\n</table>\n@{coalesce(activity('Data checks').output?.result?.exitValue, '<p>Data checks did not finish.</p>')}\n<p>Finished (UTC): @{utcNow()}</p>",
+          "to": "raishubham955@gmail.com",
+          "subject": {
+            "value": "@concat('FHIR daily load - ', if(contains(concat(activity('Patient').Status, activity('Encounter').Status, activity('Observation').Status, activity('Condition').Status, activity('Data checks').Status), 'Failed'), 'PIPELINE FAILED', 'PIPELINE SUCCEEDED'))",
+            "type": "Expression"
+          }
+        },
+        "externalReferences": {
+          "connection": "bf9e4267-d5aa-47c9-8dc4-3accfbd79aad"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Office365Email1",
+        "dependsOn": [
+          {
+            "activity": "Data checks",
+            "dependencyConditions": [
+              "Completed"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "IfCondition",
+        "typeProperties": {
+          "expression": {
+            "value": "@or(contains(concat(activity('Patient').Status, activity('Encounter').Status, activity('Observation').Status, activity('Condition').Status, activity('Data checks').Status), 'Failed'), contains(coalesce(activity('Data checks').output?.result?.exitValue, 'FAILED'), 'FAILED'))",
+            "type": "Expression"
+          },
+          "ifTrueActivities": [
+            {
+              "type": "Fail",
+              "typeProperties": {
+                "message": "Load or data checks failed",
+                "errorCode": "500"
+              },
+              "name": "Fail1",
+              "dependsOn": []
+            }
+          ],
+          "ifFalseActivities": []
+        },
+        "name": "If Condition1",
+        "dependsOn": [
+          {
+            "activity": "Office365Email1",
+            "dependencyConditions": [
+              "Completed"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

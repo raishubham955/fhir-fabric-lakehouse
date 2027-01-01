@@ -24,6 +24,7 @@
 
 from pyspark.sql import functions as F
 
+# ── Compare the newest Bronze version of each record with Gold ──
 results = None
 
 for name in ["patient", "encounter", "observation", "condition"]:
@@ -48,9 +49,33 @@ for name in ["patient", "encounter", "observation", "condition"]:
     """)
     results = check if results is None else results.union(check)
 
-display(results.withColumn("result", F.expr("""
+final = results.withColumn("result", F.expr("""
     CASE WHEN bronze_unique = gold_rows AND missing_in_gold = 0 AND old_version_in_gold = 0
-         THEN 'PASS' ELSE 'CHECK' END""")))
+         THEN 'PASS' ELSE 'FAIL' END""")).collect()
+
+# ── Build the table for the email ───────────────────────────────
+rows_html = ""
+for row in final:
+    color = "green" if row["result"] == "PASS" else "red"
+    rows_html += (
+        f"<tr><td>{row['resource']}</td>"
+        f"<td>{row['bronze_unique']:,}</td>"
+        f"<td>{row['gold_rows']:,}</td>"
+        f"<td>{row['missing_in_gold']:,}</td>"
+        f"<td style='color:{color}'><b>{row['result']}</b></td></tr>"
+    )
+
+all_passed = all(row["result"] == "PASS" for row in final)
+overall = "DATA CHECKS PASSED" if all_passed else "DATA CHECKS FAILED"
+
+html = (
+    f"<h3>{overall}</h3>"
+    "<table border='1' cellpadding='6' style='border-collapse:collapse'>"
+    "<tr><th>Resource</th><th>Bronze unique</th><th>Gold rows</th>"
+    "<th>Missing in Gold</th><th>Result</th></tr>"
+    f"{rows_html}</table>"
+)
+print(overall)
 
 # METADATA ********************
 
@@ -61,23 +86,11 @@ display(results.withColumn("result", F.expr("""
 
 # CELL ********************
 
-# MAGIC %%sql
-# MAGIC SELECT 'encounter without patient' AS check_name, COUNT(*) AS problems
-# MAGIC FROM gold.encounter AS e LEFT ANTI JOIN gold.patient AS p ON e.patient_id = p.patient_id
-# MAGIC UNION ALL
-# MAGIC SELECT 'condition without patient', COUNT(*)
-# MAGIC FROM gold.condition AS c LEFT ANTI JOIN gold.patient AS p ON c.patient_id = p.patient_id
-# MAGIC UNION ALL
-# MAGIC SELECT 'observation without patient', COUNT(*)
-# MAGIC FROM gold.observation AS o LEFT ANTI JOIN gold.patient AS p ON o.patient_id = p.patient_id
-# MAGIC UNION ALL
-# MAGIC SELECT 'component without observation', COUNT(*)
-# MAGIC FROM gold.observation_component AS c
-# MAGIC LEFT ANTI JOIN gold.observation AS o ON c.observation_id = o.observation_id
+notebookutils.notebook.exit(html)
 
 # METADATA ********************
 
 # META {
-# META   "language": "sparksql",
+# META   "language": "python",
 # META   "language_group": "synapse_pyspark"
 # META }
