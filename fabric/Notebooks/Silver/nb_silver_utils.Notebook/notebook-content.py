@@ -39,7 +39,7 @@ from pyspark.sql.types import ArrayType, StructType
 
 # ── Settings ──────────────────────────────────────────────
 METADATA_COLUMNS = ["source", "version_id", "last_updated", "run_id",
-                    "extraction_timestamp", "api_url_or_params"]
+                    "extraction_timestamp", "api_url_or_params", "bronze_loaded_at"]
 KNOWN_IN_BRONZE = {"$.resourceType", "$.meta.versionId", "$.meta.lastUpdated"}
 SKIP_FIELDS = {"text", "contained", "extension", "modifierExtension"}
 
