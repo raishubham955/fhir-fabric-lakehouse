@@ -159,22 +159,3 @@ print("Bronze is up to date")
 # META   "language": "python",
 # META   "language_group": "synapse_pyspark"
 # META }
-
-# CELL ********************
-
-for name in ["patient", "encounter", "condition", "observation"]:
-    row = spark.sql(f"""
-        SELECT COUNT(*) AS total,
-               COUNT(DISTINCT id) AS ids,
-               COUNT(DISTINCT id, version_id) AS versions
-        FROM bronze.{name}
-    """).first()
-    print(name, "| rows:", row["total"], "| repeats:", row["total"] - row["versions"],
-          "| changes:", row["versions"] - row["ids"])
-
-# METADATA ********************
-
-# META {
-# META   "language": "python",
-# META   "language_group": "synapse_pyspark"
-# META }
