@@ -178,6 +178,7 @@
         "type": "string",
         "defaultValue": "Condition"
       }
-    }
+    },
+    "concurrency": 1
   }
 }

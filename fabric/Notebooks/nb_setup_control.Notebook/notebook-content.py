@@ -59,21 +59,22 @@ print("Connected to:", lakehouse.displayName)
 
 # CELL ********************
 
+resources = ["Patient", "Encounter", "Observation", "Condition"]
+
 config = pd.DataFrame([{
     "source": "smart",
-    "resource": "Patient",
+    "resource": name,
     "base_url": "https://r4.smarthealthit.org",
-    "load_order": 1,
+    "load_order": number,
     "page_size": 100,
     "overlap_minutes": 60,
     "first_start": "2000-01-01T00:00:00Z",
     "is_active": True,
-}])
+} for number, name in enumerate(resources, start=1)])
 
 write_deltalake(f"{TABLES}/control/config", config,
                 mode="overwrite", storage_options=storage_opts)
-
-print("Config saved")
+print("Config saved:", len(config), "rows")
 
 # METADATA ********************
 
@@ -131,32 +132,6 @@ raw_log_schema = pa.schema([
 DeltaTable.create(f"{TABLES}/log/raw_log", schema=raw_log_schema,
                   mode="ignore", storage_options=storage_opts)
 print("raw_log ready")
-
-# METADATA ********************
-
-# META {
-# META   "language": "python",
-# META   "language_group": "jupyter_python"
-# META }
-
-# CELL ********************
-
-resources = ["Patient", "Encounter", "Observation", "Condition"]
-
-config = pd.DataFrame([{
-    "source": "smart",
-    "resource": name,
-    "base_url": "https://r4.smarthealthit.org",
-    "load_order": number,
-    "page_size": 100,
-    "overlap_minutes": 60,
-    "first_start": "2000-01-01T00:00:00Z",
-    "is_active": True,
-} for number, name in enumerate(resources, start=1)])
-
-write_deltalake(f"{TABLES}/control/config", config,
-                mode="overwrite", storage_options=storage_opts)
-print("Config saved:", len(config), "rows")
 
 # METADATA ********************
 

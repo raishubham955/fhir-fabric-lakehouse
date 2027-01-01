@@ -165,7 +165,7 @@
           "secureInput": false,
           "secureOutput": false
         },
-        "name": "Office365Email1",
+        "name": "Status email",
         "dependsOn": [
           {
             "activity": "Data checks",
@@ -189,22 +189,23 @@
                 "message": "Load or data checks failed",
                 "errorCode": "500"
               },
-              "name": "Fail1",
+              "name": "Mark as failed",
               "dependsOn": []
             }
           ],
           "ifFalseActivities": []
         },
-        "name": "If Condition1",
+        "name": "Anything failed",
         "dependsOn": [
           {
-            "activity": "Office365Email1",
+            "activity": "Status email",
             "dependencyConditions": [
               "Completed"
             ]
           }
         ]
       }
-    ]
+    ],
+    "concurrency": 1
   }
 }

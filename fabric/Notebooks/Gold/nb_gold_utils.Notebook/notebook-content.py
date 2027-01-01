@@ -109,29 +109,6 @@ def add_new_columns(df, gold_table):
 
 # CELL ********************
 
-# ── Columns that suddenly became empty ────────────────────
-def find_empty_columns(df, gold_table, rows):
-    if rows < 20 or not spark.catalog.tableExists(gold_table):
-        return []
-
-    gold = spark.table(gold_table)
-    columns = [c for c in df.columns if c in gold.columns]
-
-    new = df.select([F.count(c).alias(c) for c in columns]).first()
-    old = gold.select([F.count(c).alias(c) for c in columns]).first()
-    gold_rows = gold.count()
-
-    return [c for c in columns if new[c] == 0 and old[c] > gold_rows / 2]
-
-# METADATA ********************
-
-# META {
-# META   "language": "python",
-# META   "language_group": "synapse_pyspark"
-# META }
-
-# CELL ********************
-
 # ── Upsert to Gold ────────────────────────────────────────
 def upsert_gold(df, gold_table, key):
     df = df.withColumn("gold_loaded_at", F.current_timestamp())

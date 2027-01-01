@@ -178,6 +178,7 @@
         "type": "string",
         "defaultValue": "Encounter"
       }
-    }
+    },
+    "concurrency": 1
   }
 }

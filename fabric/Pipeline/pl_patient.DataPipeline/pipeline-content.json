@@ -178,6 +178,7 @@
         "type": "string",
         "defaultValue": "Patient"
       }
-    }
+    },
+    "concurrency": 1
   }
 }

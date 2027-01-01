@@ -178,6 +178,7 @@
         "type": "string",
         "defaultValue": "Observation"
       }
-    }
+    },
+    "concurrency": 1
   }
 }
